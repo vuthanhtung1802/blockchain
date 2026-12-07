@@ -58,6 +58,32 @@ export function toIpfsGatewayUrl(value: string): string {
   return `https://gateway.pinata.cloud/ipfs/${cleanCid}`;
 }
 
+const ipfsJsonCache = new Map<string, Record<string, any>>();
+
+async function fetchIpfsJson(rawCID: string): Promise<Record<string, any> | null> {
+  if (!isIpfsUri(rawCID)) return null;
+  if (ipfsJsonCache.has(rawCID)) {
+    return ipfsJsonCache.get(rawCID)!;
+  }
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(toIpfsGatewayUrl(rawCID), { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && typeof data === "object") {
+      ipfsJsonCache.set(rawCID, data as Record<string, any>);
+      return data as Record<string, any>;
+    }
+  } catch {
+    // Fallback to raw CID display if gateway is unreachable
+  } finally {
+    window.clearTimeout(timer);
+  }
+  return null;
+}
+
 export function parseProposalMetadata(rawCID: string): ProposalMetadata {
   if (!rawCID) return {};
   try {
@@ -70,6 +96,15 @@ export function parseProposalMetadata(rawCID: string): ProposalMetadata {
   return { description: rawCID };
 }
 
+export async function resolveProposalMetadata(rawCID: string): Promise<ProposalMetadata> {
+  const local = parseProposalMetadata(rawCID);
+  if (!rawCID || rawCID.trim().startsWith("{") || !isIpfsUri(rawCID)) {
+    return local;
+  }
+  const remote = await fetchIpfsJson(rawCID);
+  return remote ? (remote as ProposalMetadata) : local;
+}
+
 export function parseReportMetadata(rawCID: string): ReportMetadata | undefined {
   if (!rawCID) return undefined;
   try {
@@ -80,4 +115,17 @@ export function parseReportMetadata(rawCID: string): ReportMetadata | undefined 
     // Fall back to CID / text
   }
   return { evidence: rawCID };
+}
+
+export async function resolveReportMetadata(rawCID: string): Promise<ReportMetadata | undefined> {
+  const local = parseReportMetadata(rawCID);
+  if (!rawCID || rawCID.trim().startsWith("{") || !isIpfsUri(rawCID)) {
+    return local;
+  }
+  const remote = await fetchIpfsJson(rawCID);
+  if (!remote) return local;
+  return {
+    ...(remote as ReportMetadata),
+    evidence: (remote as ReportMetadata).evidence || rawCID,
+  };
 }

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "EventDAO - DAO quản lý sự kiện cộng đồng",
   "scripts": {
+    "dev": "node scripts/dev-local.js",
     "compile": "hardhat compile",
     "test": "hardhat test",
     "coverage": "hardhat coverage",

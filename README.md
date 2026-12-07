@@ -256,12 +256,25 @@ REPORT_GAS=true npx hardhat test    # xem báo cáo gas
 npx hardhat coverage                # độ phủ test
 ```
 
-### Bước 4 — Chạy local (tuỳ chọn)
+### Bước 4 — Chạy local (khuyên dùng cho demo)
+
+**Cách 1 — Chạy gộp bằng 1 lệnh duy nhất (1 terminal):**
+
+```bash
+npm run dev
+```
+
+Lệnh này sẽ tự động bật Hardhat node (`http://127.0.0.1:8545`), deploy smart contract + seed 4 đề xuất mẫu, rồi mở giao diện tại `http://localhost:5173`. Bấm `Ctrl+C` để dừng toàn bộ.
+
+**Cách 2 — Chạy tách 3 terminal (nếu muốn xem log riêng):**
 
 ```bash
 npx hardhat node                                         # terminal 1
 npx hardhat run scripts/deploy.ts --network localhost    # terminal 2
+cd frontend && npm run dev                               # terminal 3
 ```
+
+> 💡 Kết nối MetaMask vào mạng Localhost (`RPC: http://127.0.0.1:8545`, `Chain ID: 31337`) và import 1–2 private key test từ log Hardhat node để thực hiện giao dịch. Nếu không cài ví, giao diện vẫn mở ở chế độ xem công khai.
 
 ### Bước 5 — Deploy lên Sepolia
 

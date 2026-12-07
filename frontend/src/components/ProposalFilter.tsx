@@ -62,7 +62,7 @@ export const ProposalFilter: React.FC<ProposalFilterProps> = ({
           >
             <span>{tab.label}</span>
             <span
-              className={`text-[11px] font-mono px-1.5 py-0.2 rounded tabular-nums ${
+              className={`text-[11px] font-mono px-1.5 py-0.5 rounded tabular-nums ${
                 isActive ? 'bg-white/20 text-white' : 'bg-subtle text-ink-soft'
               }`}
             >

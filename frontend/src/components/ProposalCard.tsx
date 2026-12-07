@@ -262,7 +262,7 @@ export const ProposalCard: React.FC<ProposalCardProps> = ({
                     Góp ETH
                   </button>
                 )}
-                {(blockTimestamp > proposal.fundingEnd || raisedNum >= goalNum) && (
+                {(blockTimestamp > proposal.fundingEnd || proposal.raised >= proposal.goal) && (
                   <button
                     type="button"
                     disabled={txPending}

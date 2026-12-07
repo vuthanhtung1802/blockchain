@@ -388,6 +388,7 @@ export function App() {
         onCreate={createProposal}
         txPending={txPending}
         evtBalance={evtBalance}
+        minProposerTokens={daoConfig?.minProposerTokens}
         onOpenJoin={() => setIsJoinOpen(true)}
       />
 

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { formatEther } from 'ethers';
 import {
   X,
   Calendar,
@@ -242,7 +243,7 @@ export const ProposalDetailModal: React.FC<ProposalDetailModalProps> = ({
 
           {proposal.userContribution !== undefined && proposal.userContribution > 0n && (
             <p className="text-xs text-cobalt-700 font-medium mt-2 font-mono tabular-nums">
-              Khoản đóng góp của bạn: {(Number(proposal.userContribution) / 1e18).toFixed(4)} ETH
+              Khoản đóng góp của bạn: {formatNumber(formatEther(proposal.userContribution), 4)} ETH
             </p>
           )}
         </div>
@@ -343,7 +344,7 @@ export const ProposalDetailModal: React.FC<ProposalDetailModalProps> = ({
                   Đóng góp ETH vào quỹ
                 </button>
               )}
-              {(blockTimestamp > proposal.fundingEnd || raisedNum >= goalNum) && (
+              {(blockTimestamp > proposal.fundingEnd || proposal.raised >= proposal.goal) && (
                 <button
                   type="button"
                   disabled={txPending}

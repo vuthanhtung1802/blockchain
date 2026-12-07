@@ -13,6 +13,7 @@ interface CreateProposalModalProps {
   ) => Promise<void>;
   txPending: boolean;
   evtBalance: string;
+  minProposerTokens?: string;
   onOpenJoin: () => void;
 }
 
@@ -24,6 +25,7 @@ export const CreateProposalModal: React.FC<CreateProposalModalProps> = ({
   onCreate,
   txPending,
   evtBalance,
+  minProposerTokens = '100',
   onOpenJoin,
 }) => {
   const [title, setTitle] = useState('');
@@ -48,7 +50,8 @@ export const CreateProposalModal: React.FC<CreateProposalModalProps> = ({
   if (!isOpen) return null;
 
   const currentEvt = parseFloat(evtBalance || '0');
-  const hasMinTokens = currentEvt >= 100;
+  const minRequiredEvt = parseFloat(minProposerTokens || '100');
+  const hasMinTokens = currentEvt >= minRequiredEvt;
 
   const resetForm = () => {
     setTitle('');
@@ -66,14 +69,19 @@ export const CreateProposalModal: React.FC<CreateProposalModalProps> = ({
     setLocalError(null);
 
     if (!hasMinTokens) {
-      setLocalError('Bạn cần sở hữu tối thiểu 100 EVT trước khi gửi đề xuất.');
+      setLocalError(`Bạn cần sở hữu tối thiểu ${minRequiredEvt} EVT trước khi gửi đề xuất.`);
       return;
     }
     if (!title.trim()) {
       setLocalError('Vui lòng nhập tiêu đề sự kiện.');
       return;
     }
-    if (parseFloat(goalEth) <= 0) {
+    if (!description.trim()) {
+      setLocalError('Vui lòng nhập mô tả chi tiết sự kiện.');
+      return;
+    }
+    const goalNum = parseFloat(goalEth);
+    if (!Number.isFinite(goalNum) || goalNum <= 0) {
       setLocalError('Mục tiêu ngân sách phải lớn hơn 0 ETH.');
       return;
     }
@@ -143,10 +151,10 @@ export const CreateProposalModal: React.FC<CreateProposalModalProps> = ({
             <AlertCircle className="w-5 h-5 text-ochre-700 shrink-0 mt-0.5" />
             <div className="text-xs text-ink-muted">
               <p className="font-semibold text-ochre-700 mb-1">
-                Cần tối thiểu 100 EVT (ví hiện có: {currentEvt.toFixed(0)} EVT)
+                Cần tối thiểu {minRequiredEvt} EVT (ví hiện có: {currentEvt.toFixed(0)} EVT)
               </p>
               <p className="mb-2">
-                Quy chế yêu cầu người đề xuất nắm giữ tối thiểu 100 EVT để hạn chế spam.
+                Quy chế yêu cầu người đề xuất nắm giữ tối thiểu {minRequiredEvt} EVT để hạn chế spam.
               </p>
               <button
                 type="button"

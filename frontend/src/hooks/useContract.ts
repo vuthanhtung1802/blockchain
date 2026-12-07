@@ -19,7 +19,11 @@ import {
   DAOActivityEvent,
   ToastMessage,
 } from '../types';
-import { uploadJsonToIpfs, parseProposalMetadata, parseReportMetadata } from '../utils/ipfs';
+import {
+  uploadJsonToIpfs,
+  resolveProposalMetadata,
+  resolveReportMetadata,
+} from '../utils/ipfs';
 import { formatWeb3Error } from '../utils/errors';
 import { shortenAddress, STATUS_DISPLAY } from '../utils/format';
 
@@ -63,6 +67,7 @@ export function useContract() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const toastTimerRefs = useRef<Record<string, number>>({});
+  const manualDisconnectRef = useRef<boolean>(false);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -89,7 +94,7 @@ export function useContract() {
     setHasWalletProvider(ethereumAvailable);
 
     try {
-      if (ethereumAvailable) {
+      if (ethereumAvailable && !manualDisconnectRef.current) {
         const browserProvider = new BrowserProvider(window.ethereum);
         const network = await browserProvider.getNetwork();
         const currentChain = Number(network.chainId);
@@ -115,13 +120,22 @@ export function useContract() {
         } else {
           setAccount(null);
           setSigner(null);
+          setEthBalance('0');
+          setEvtBalance('0');
+          setVotingPower('0');
         }
+      } else {
+        setAccount(null);
+        setSigner(null);
+        setEthBalance('0');
+        setEvtBalance('0');
+        setVotingPower('0');
       }
 
       // Read-only fallback against configured network RPC
       const readProvider = new JsonRpcProvider(getDefaultRpcUrl());
       const readNetwork = await readProvider.getNetwork();
-      if (!ethereumAvailable) {
+      if (!ethereumAvailable || manualDisconnectRef.current) {
         setChainId(Number(readNetwork.chainId));
       }
       setProvider(readProvider);
@@ -148,6 +162,7 @@ export function useContract() {
     }
 
     try {
+      manualDisconnectRef.current = false;
       setIsLoading(true);
       const browserProvider = new BrowserProvider(window.ethereum);
       await browserProvider.send('eth_requestAccounts', []);
@@ -175,6 +190,7 @@ export function useContract() {
   };
 
   const disconnectWalletView = () => {
+    manualDisconnectRef.current = true;
     setAccount(null);
     setSigner(null);
     setEthBalance('0');
@@ -382,12 +398,17 @@ export function useContract() {
             }
           }
 
+          const [metadata, reportMetadata] = await Promise.all([
+            resolveProposalMetadata(p.metadataCID),
+            resolveReportMetadata(p.reportCID),
+          ]);
+
           return {
             id,
             organizer: p.organizer,
             title: p.title,
             metadataCID: p.metadataCID,
-            metadata: parseProposalMetadata(p.metadataCID),
+            metadata,
             goal: p.goal,
             goalFormatted: formatEther(p.goal),
             raised: p.raised,
@@ -402,7 +423,7 @@ export function useContract() {
             spent: p.spent,
             spentFormatted: formatEther(p.spent),
             reportCID: p.reportCID,
-            reportMetadata: parseReportMetadata(p.reportCID),
+            reportMetadata,
             reportEnd: Number(p.reportEnd),
             reportFor: p.reportFor,
             reportForFormatted: formatEther(p.reportFor),
@@ -651,7 +672,10 @@ export function useContract() {
     initWeb3();
 
     if (window.ethereum) {
-      const handleAccountsChanged = () => {
+      const handleAccountsChanged = (accounts?: string[]) => {
+        if (Array.isArray(accounts) && accounts.length > 0) {
+          manualDisconnectRef.current = false;
+        }
         initWeb3();
       };
       const handleChainChanged = () => {
